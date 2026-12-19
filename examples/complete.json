@@ -1,0 +1,65 @@
+{
+  "resourceSpans": [
+    {
+      "scopeSpans": [
+        {
+          "spans": [
+            {
+              "traceId": "0123456789abcdef0123456789abcdef",
+              "spanId": "cccccccccccccccc",
+              "name": "execute_tool lookup",
+              "startTimeUnixNano": "1700000000000000000",
+              "endTimeUnixNano": "1700000000005000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup"
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "traceId": "0123456789abcdef0123456789abcdef",
+                  "spanId": "aaaaaaaaaaaaaaaa",
+                  "attributes": [
+                    {
+                      "key": "lab.channel",
+                      "value": {
+                        "stringValue": "local"
+                      }
+                    },
+                    {
+                      "key": "lab.context",
+                      "value": {
+                        "stringValue": "related"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "traceId": "0123456789abcdef0123456789abcdef",
+                  "spanId": "bbbbbbbbbbbbbbbb",
+                  "attributes": [
+                    {
+                      "key": "gen_ai.attribution.link_type",
+                      "value": {
+                        "stringValue": "CAUSED_BY_GENERATION"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

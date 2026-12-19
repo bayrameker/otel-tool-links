@@ -1,0 +1,13 @@
+{
+  "name": "otel-tool-links",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "python3 -m unittest -v && python3 check.py"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/sdk-trace": "3.1.2",
+    "@opentelemetry/otlp-transformer": "0.302.0"
+  }
+}
