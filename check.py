@@ -13,6 +13,7 @@ from opentelemetry.exporter.otlp.proto.common.trace_encoder import encode_spans
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
     ExportTraceServiceRequest,
 )
+from opentelemetry.proto.trace.v1.trace_pb2 import Span
 from opentelemetry.sdk.trace import SpanLimits, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -87,7 +88,7 @@ def emit_js(specs):
     return [base64.b64decode(item) for item in json.loads(result.stdout)]
 
 
-def project(wire):
+def project(wire, *, targets_only=False):
     # A and B label the two chat spans in emission order, never their relevance.
     data = ExportTraceServiceRequest.FromString(wire)
     batch = list(spans(data))
@@ -105,6 +106,12 @@ def project(wire):
     assert {x.key: x.value.string_value for x in tool.attributes} == TOOL
     ids = {(s.trace_id, s.span_id): name for name, s in zip("AB", [a, b])}
     assert len(ids) == 2
+    if targets_only:
+        # Model a consumer that stores only the endpoints of each link.
+        projected = Span()
+        for link in tool.links:
+            projected.links.add(trace_id=link.trace_id, span_id=link.span_id)
+        tool = projected
     links = []
     for link in tool.links:
         attrs = {a.key: a.value.string_value for a in link.attributes}
@@ -168,6 +175,32 @@ def verify_pairs(rows):
         assert len(row["compatible_in_fixture"]) == 4
 
 
+def verify_consumer_projection(wires, rows):
+    seen = set()
+    for wire, row in zip(wires, rows, strict=True):
+        limits = row["limits"]
+        if row["layout"] != "mixed" or limits not in ((2, 1), (2, 2)):
+            continue
+        supplied = row["supplied"]
+        seen.add((limits, supplied))
+        assert [link["target"] for link in row["links"]] == ["A", "B"]
+        assert row["dropped_links"] == 0
+        if supplied in ("B", "AB"):
+            if limits == (2, 1):
+                assert [link["dropped_attributes"] for link in row["links"]] == [1, 0]
+                assert (row["observed"], row["verdict"]) == ("B", "observed_only")
+            else:
+                expected = "single_recorded" if supplied == "B" else "multiple_recorded"
+                assert (row["observed"], row["verdict"]) == (supplied, expected)
+
+        view, report = project(wire, targets_only=True)
+        assert view["links"] == [
+            dict(target=target, attributes={}, dropped_attributes=0) for target in "AB"
+        ]
+        assert report == {"observed": "", "verdict": "unknown"}, (limits, supplied)
+    assert seen == set(itertools.product(((2, 1), (2, 2)), ("", "A", "B", "AB")))
+
+
 def main():
     if not __debug__:
         raise RuntimeError("Run with Python assertions enabled")
@@ -188,11 +221,13 @@ def main():
     ]:
         rows = evaluate(wires, cases)
         verify_pairs(rows)
+        verify_consumer_projection(wires, rows)
         hidden_targets = sum(
             len(r["observed"]) == 1 and r["observed"] != r["supplied"] for r in rows
         )
         print(sdk, len(rows), "traces", dict(Counter(r["verdict"] for r in rows)))
         print("Multiple supplied but only one visible:", hidden_targets)
+        print("Targets only: all 8 mixed cases retain A and B with unknown trigger")
         results[sdk] = rows
     assert results["Python"] == results["JavaScript"], (
         "different normalized SDK outputs"

@@ -30,6 +30,21 @@ Define T as `gen_ai.attribution.link_type=CAUSED_BY_GENERATION`, G as a generic 
 
 The first pair shows why counting links is insufficient. The second shows why seeing one marked target is weaker than knowing it was the only one supplied. The double marker is a diagnostic control, not a recommendation to attach conflicting markers. With two attributes per link the cases separate again. The same second collision occurs under the tested SDK defaults when 128 attributes precede the marker on A. This is a deliberately constructed boundary case. Attribute retention order is an observation about the pinned versions, not a portability guarantee.
 
+## What survives when a consumer keeps only link targets?
+
+[WildRosesForever suggested checking the same trace twice](https://github.com/open-telemetry/semantic-conventions-genai/issues/309#issuecomment-7918776979). First read the decoded OTLP links. Then keep just the trace ID and span ID of each link and run the same classifier again.
+
+| Markers supplied | Attributes allowed per link | After OTLP decoding | After keeping only targets |
+| --- | ---: | --- | --- |
+| B | 1 | B recorded, another trigger possible | Unknown |
+| A and B | 1 | B recorded, another trigger possible | Unknown |
+| B | 2 | B recorded | Unknown |
+| A and B | 2 | A and B recorded | Unknown |
+
+The last row isolates what the consumer loses. Both markers survived export. After projection the two links still point to A and B, but neither carries a marker. A consumer that shows B as the trigger here would be guessing.
+
+`npm test` checks all eight mixed cases per SDK (four marker assignments at each limit). All eight produce the same pair of targets after normalizing IDs. The projection models the behavior described in the discussion. It does not run the SIS adapter.
+
 ## Scope of the checks
 
 Each SDK processes 160 combinations (10 limit configurations × 4 attribute layouts × 4 marker sets), plus four default-limit boundary cases. Marker sets are none, A, B, or both. The layouts are marker/context alone, first, last, or last on A and alone on B. `limits` is [links per span, attributes per link], or null for SDK defaults. Limits 0, 1 and 2 deliberately stress loss. Cases are equally weighted by construction. Nine of the 41 double-marker inputs per SDK retained only one marker. This fraction has no production prevalence interpretation.

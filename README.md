@@ -23,6 +23,8 @@ python audit.py examples/lossy.json
 
 Both examples use the same tool call. B is a visible trigger in each. In the second export, A lost an attribute that could have been a trigger marker. A consumer can still show B, but it cannot tell whether B was the only marked target.
 
+What if the consumer stores only the link targets? A and B are still there, but even B's role is now unknown. [Compare the same links before and after that step](EXPERIMENT.md#what-survives-when-a-consumer-keeps-only-link-targets).
+
 ## Check a trace in CI
 
 Use this check on a fixture where you expect the proposed marker. Update the count to match the number of tool spans your fixture should produce.
